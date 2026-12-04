@@ -1,0 +1,84 @@
+name: Publicar versão e atualizar plugins.xml
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da versão (ex.: v0.1.1)"
+        required: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Definir tag e versão
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Empacotar zip (se houver pasta qgis_agente/) ou baixar asset da Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.meta.outputs.ver }}
+        run: |
+          mkdir -p dist site
+          ZIP_NAME="qgis_agente.${{ steps.meta.outputs.ver }}.zip"
+          if [ -d "qgis_agente" ]; then
+            python3 - << 'EOF'
+          import os, zipfile
+          ver = os.environ["VER"]
+          out = f"dist/qgis_agente.{ver}.zip"
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+              for root, dirs, files in os.walk("qgis_agente"):
+                  dirs[:] = [d for d in dirs if d != "__pycache__"]
+                  for fn in files:
+                      if fn.endswith((".pyc", ".pyo")):
+                          continue
+                      full = os.path.join(root, fn)
+                      zf.write(full, os.path.relpath(full, "."))
+          EOF
+            gh release create "${{ steps.meta.outputs.tag }}" "dist/${ZIP_NAME}" \
+              --title "${{ steps.meta.outputs.tag }}" \
+              --notes "Versão ${{ steps.meta.outputs.ver }} do QGIS Agente." \
+              || gh release upload "${{ steps.meta.outputs.tag }}" "dist/${ZIP_NAME}" --clobber
+          else
+            gh release download "${{ steps.meta.outputs.tag }}" \
+              --pattern "qgis_agente.*.zip" \
+              --dir dist
+          fi
+
+      - name: Gerar plugins.xml para GitHub Pages
+        run: |
+          ZIP_PATH=$(ls dist/qgis_agente.*.zip | head -n 1)
+          python3 gerar_plugins_xml.py \
+            --zip "$ZIP_PATH" \
+            --repo "${{ github.repository }}" \
+            --tag "${{ steps.meta.outputs.tag }}" \
+            --output site/plugins.xml
+          cp README.md site/README.md
+
+      - name: Publicar no branch gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          keep_files: false
