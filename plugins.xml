@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugins>
+  <pyqgis_plugin name="QGIS Agente" version="0.1.2">
+    <description>Agente de IA dentro do QGIS usando seus CLIs de assinatura (Claude, Gemini, Codex, agy) com MCP embutido, perfis compartilhados e segurança.</description>
+    <about>Plugin open-source (GPL-2.0-or-later) que integra CLIs de IA ao QGIS por meio de um servidor MCP embutido em 127.0.0.1 com token de sessão, assistente guiado de instalação/login, permissões, desfazer e execução livre de PyQGIS.</about>
+    <version>0.1.2</version>
+    <qgis_minimum_version>3.28</qgis_minimum_version>
+    <qgis_maximum_version>4.99</qgis_maximum_version>
+    <homepage>https://github.com/guedeszx1/qgis-agente-versoes</homepage>
+    <file_name>qgis_agente.0.1.2.zip</file_name>
+    <package_name>qgis_agente</package_name>
+    <author_name>Rafael Guedes</author_name>
+    <download_url>https://github.com/guedeszx1/qgis-agente-versoes/releases/download/v0.1.2/qgis_agente.0.1.2.zip</download_url>
+    <uploaded_by>Rafael Guedes</uploaded_by>
+    <create_date>2026-12-04T18:09:57</create_date>
+    <update_date>2026-12-04T18:09:57</update_date>
+    <experimental>True</experimental>
+    <deprecated>False</deprecated>
+    <tags>ai,llm,mcp,agent,assistant,pyqgis</tags>
+  </pyqgis_plugin>
+</plugins>
